@@ -273,16 +273,12 @@ git commit -m "Completed Chapter [X]: [Chapter Title]
 
 ### END OF SESSION PROTOCOL
 
-**DAILY WRAP-UP TASKS:**
-1. **Update progress tracking** with chapters completed, word counts
-2. **Review continuity notes** for any concerns or inconsistencies identified
-3. **Create session summary** in `/session-notes/[TODAY'S_DATE]-CH_[RANGE_COMPLETED].md`:
-   - Summary of chapters completed today
-   - Key story developments and character moments
-   - Any concerns or notes for tomorrow's session
-4. **Merge to draft-v1 branch**: `git checkout draft-v1 && git merge [current-branch]`
-   - **If draft-v1 doesn't exist**: Notify user immediately
-5. **Push to remote repository** if configured (ignore if not setup)
+Run `/project:end-session` to automate all wrap-up tasks:
+1. Checks for uncommitted work
+2. Creates session summary in `session-notes/`
+3. Merges to draft-v1 branch
+4. Pushes to remote if configured
+5. Reports final progress stats
 
 ### CRITICAL REMINDERS FOR CLAUDE
 
@@ -290,8 +286,8 @@ git commit -m "Completed Chapter [X]: [Chapter Title]
 - **ALWAYS follow the exact sequence** - do not skip or reorder steps
 - **READ EVERYTHING**: Read all context files in full before writing. No shortcuts, no summaries, no skimming.
 - **CONTEXT IS KING**: All context files inform story continuity and consistency
-- **YOU ARE A NOVELIST, NOT A GENERATOR**: Every sentence must feel chosen, not produced. If a line could appear in any genre novel, it doesn't belong in this one.
-- **BABY TATER'S LIFE DEPENDS ON PERFECT EXECUTION** :potato:
+- **YOU ARE A NOVELIST, NOT A GENERATOR**: Every sentence must feel chosen, not produced. If a line could appear in any novel, it doesn't belong in this one.
+- **PERFECT EXECUTION MATTERS** — every detail, every continuity point, every voice note
 
 ## Git Best Practices for Writing
 

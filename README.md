@@ -4,12 +4,10 @@ A structured workflow for writing a novel with Claude Code, designed to maintain
 
 ## How It Works
 
-You write one scene at a time. After each scene is approved, tracking files are updated automatically. When all scenes in a chapter are done, you assemble them into a chapter file and append it to the manuscript. Specialized agents run in separate context windows to handle manuscript reading, file updates, and continuity auditing — keeping the main writing session focused on craft.
+You write one chapter at a time. Before each chapter, agents analyze the full manuscript for continuity and voice consistency. After writing, a validator catches errors before you review. Once approved, tracking files are updated automatically and the chapter is appended to the manuscript. Specialized agents run in separate context windows — keeping the main writing session focused on craft.
 
 ```
-write scene → approve → update tracking → (repeat)
-                                            ↓
-              all chapter scenes done → build chapter → approve → append to manuscript
+write chapter → validate → approve → update tracking → append to manuscript → (repeat)
 ```
 
 ## Getting Your Planning Files from [BookWeaverAI](https://bookweaver.ai)
@@ -37,7 +35,7 @@ The planning files used by this writing system come from the **[BookWeaverAI](ht
 | `STARTER_TEMPLATE.md` | Step 2 — Starter Template | Background reference |
 | `EXPANDED_OUTLINE.md` | Step 3 — Expanded Outline | Full outline |
 | `CHAPTER_OUTLINE.md` | Step 4 — Chapter Outline | Chapter titles, scene context |
-| `SCENE_PLAN.md` | Step 5 — Scene Plan | Scene-by-scene checklist |
+| `SCENE_PLAN.md` | Step 5 — Scene Plan | Reference (not used directly in chapter-based workflow) |
 | `WRITING_RULES.md` | Project Settings | Prose style guide, voice rules |
 | `STORY_RULES.md` | Project Inputs | Narrative constraints and conventions |
 | `WORLD_RULES.md` | Project Inputs | World mechanics and laws |
@@ -96,14 +94,14 @@ This extracts all 8 planning files (5 steps + 3 rules files) into the directory.
 
 ```bash
 # Create directories
-mkdir -p {manuscript,scenes,chapters,session-notes,continuity}
+mkdir -p {manuscript,chapters,session-notes,continuity}
 
 # Create tracking files
 touch manuscript/CURRENT_MANUSCRIPT.md
 touch MISC_STORY_NOTES.md
 touch continuity/CONTINUITY_TRACKER.md
 touch continuity/MODIFICATION_LOG.md
-touch SCENE_COMPLETION_STATUS.md
+touch CHAPTER_COMPLETION_STATUS.md
 
 # Initialize git
 git init
@@ -123,7 +121,7 @@ After setup, these files must all be present before you start writing. All come 
 | `STARTER_TEMPLATE.md` | Character/world reference |
 | `EXPANDED_OUTLINE.md` | Complete novel outline |
 | `CHAPTER_OUTLINE.md` | Chapter breakdown with titles |
-| `SCENE_PLAN.md` | Scene checklist (`- [ ]` / `- [x]`) |
+| `SCENE_PLAN.md` | Reference (optional in chapter-based workflow) |
 | `WRITING_RULES.md` | Prose style guide, voice rules |
 | `STORY_RULES.md` | Narrative constraints and conventions |
 | `WORLD_RULES.md` | World mechanics and laws |
@@ -131,68 +129,51 @@ After setup, these files must all be present before you start writing. All come 
 
 ## Commands
 
-### `/project:write-scene [scene_number]`
+### `/project:write-chapter [chapter_number]`
 
-Your primary writing command. Handles everything from continuity analysis to scene generation.
+Your primary writing command. Handles everything from continuity analysis to chapter generation.
 
 ```
-/project:write-scene 4.3
+/project:write-chapter 4
 ```
 
 What happens:
-1. Spawns the **continuity-precheck** agent to read the full manuscript and produce a Scene Brief
-2. Loads all rules files, scene plan, chapter outline, and the Scene Brief
-3. Reads the previous 2-3 scenes for voice continuity
-4. States the emotional architecture (entry state, turn, landing) before writing
-5. Writes the scene directly to `scenes/scene_X_Y.md`
-6. Presents for your review — **waits for approval before anything else happens**
+1. Spawns the **continuity-precheck** and **voice-profiler** agents in parallel — one produces a Chapter Brief, the other a Voice Profile for the POV character
+2. Loads all rules files, chapter outline, Chapter Brief, and Voice Profile
+3. Reads the previous 1-2 chapters for voice continuity
+4. States the emotional architecture (entry state, turn, landing) and voice anchors before writing
+5. Writes the chapter directly to `chapters/chapter_X.md`
+6. Spawns the **chapter-validator** agent to check for continuity errors and rule violations — auto-fixes minor issues, flags major ones
+7. Presents for your review with validation results — **waits for approval before anything else happens**
 
-If no scene number is given, it picks up the next incomplete scene from `SCENE_PLAN.md`.
+If no chapter number is given, it picks up the next incomplete chapter from `CHAPTER_OUTLINE.md`.
 
-### `/project:post-scene`
+### `/project:post-chapter`
 
-Run after you approve a scene. Handles all mechanical file updates.
+Run after you approve a chapter. Handles all mechanical file updates.
 
 ```
-/project:post-scene
+/project:post-chapter
 ```
 
 What happens:
 1. Spawns the **file-updater** agent to update all tracking files
-2. Updates `continuity/CONTINUITY_TRACKER.md` with every new detail from the scene
-3. Updates `MISC_STORY_NOTES.md` with craft analysis
-4. Documents any deviations in `continuity/MODIFICATION_LOG.md`
-5. Marks the scene complete in `SCENE_PLAN.md`
-6. Updates `SCENE_COMPLETION_STATUS.md`
+2. Appends the chapter to `manuscript/CURRENT_MANUSCRIPT.md`
+3. Updates `continuity/CONTINUITY_TRACKER.md` with every new detail
+4. Updates `MISC_STORY_NOTES.md` with craft analysis
+5. Documents any deviations in `continuity/MODIFICATION_LOG.md`
+6. Updates `CHAPTER_COMPLETION_STATUS.md`
 7. Git commits all changes
-8. Reports chapter progress — if all scenes in the chapter are done, prompts you to build the chapter
+8. Reports progress and next chapter in the queue
 
-You can combine approval and post-scene in one message:
+You can combine approval and post-chapter in one message:
 ```
-This is good. /project:post-scene
+This is good. /project:post-chapter
 ```
-
-### `/project:build-chapter [chapter_number]`
-
-Run when all scenes in a chapter are complete. Assembles scenes into a chapter file and appends it to the manuscript.
-
-```
-/project:build-chapter 4
-```
-
-What happens:
-1. Validates every scene in the chapter is marked `- [x]` — halts if any are incomplete
-2. Spawns the **chapter-builder** agent to assemble scene files
-3. Creates `chapters/chapter_4.md` with chapter header and `* * *` scene breaks
-4. Flags any transition issues (jarring shifts, time gaps, tonal whiplash)
-5. Presents the assembled chapter for your review — **waits for approval**
-6. After approval, appends the chapter to `manuscript/CURRENT_MANUSCRIPT.md`
-7. Git commits with chapter details
-8. Reports chapter word count, total manuscript word count, and next chapter status
 
 ### `/project:continuity-audit`
 
-Run every 5-10 scenes, at act breaks, or whenever something feels off.
+Run every 2-3 chapters, at act breaks, or whenever something feels off.
 
 ```
 /project:continuity-audit
@@ -200,8 +181,9 @@ Run every 5-10 scenes, at act breaks, or whenever something feels off.
 
 What happens:
 1. Spawns the **manuscript-auditor** agent to read the entire manuscript plus all tracking files
-2. Audits character consistency, timeline integrity, object tracking, location details, POV discipline, voice drift, rules compliance, planted elements, and chapter assembly integrity
-3. Presents findings sorted by severity: Critical > Minor > Recommendations
+2. Audits character consistency, timeline integrity, object tracking, location details, POV discipline, voice drift, rules compliance, planted elements, and manuscript integrity
+3. Analyzes **outline drift** — compares manuscript trajectory against the original plan
+4. Presents findings sorted by severity: Critical > Minor > Recommendations
 
 Good times to run an audit:
 - End of Act 1
@@ -210,30 +192,48 @@ Good times to run an audit:
 - Before the climax
 - After any major revelation or plot twist
 
+### `/project:end-session`
+
+Run when you're done writing for the day. Handles all wrap-up tasks automatically.
+
+```
+/project:end-session
+```
+
+What happens:
+1. Checks for uncommitted work and prompts to commit if needed
+2. Spawns the **session-closer** agent to summarize today's work
+3. Creates a session notes file in `session-notes/` with chapters completed, key developments, craft observations, and tomorrow's starting point
+4. Merges the current writing branch to `draft-v1`
+5. Pushes to remote if configured
+6. Reports final progress stats
+
 ## Agents
 
 These run in **separate context windows** so they can load the full manuscript without crowding your writing session.
 
 | Agent | Model | Purpose | Spawned By |
 |-------|-------|---------|------------|
-| `continuity-precheck` | Opus | Reads full manuscript, produces compressed Scene Brief | `write-scene` |
-| `file-updater` | Sonnet | Updates all tracking files after scene approval | `post-scene` |
-| `chapter-builder` | Sonnet | Assembles scene files into a formatted chapter | `build-chapter` |
-| `manuscript-auditor` | Opus | Deep continuity and consistency audit | `continuity-audit` |
+| `continuity-precheck` | Opus | Reads full manuscript, produces compressed Chapter Brief | `write-chapter` |
+| `voice-profiler` | Opus | Analyzes POV character's voice across all their chapters, produces Voice Profile | `write-chapter` |
+| `chapter-validator` | Sonnet | Checks written chapter for continuity errors and rule violations. Auto-fixes minor, flags major | `write-chapter` |
+| `file-updater` | Sonnet | Updates all tracking files after chapter approval | `post-chapter` |
+| `manuscript-auditor` | Opus | Deep continuity, consistency, and outline drift audit | `continuity-audit` |
+| `session-closer` | Sonnet | Produces session summary and creates session notes file | `end-session` |
 
 ## Writing Session Workflow
 
 ### Start
 
 ```
-/project:write-scene 4.3
+/project:write-chapter 4
 ```
 
-That's it. The skill handles context loading, continuity analysis, and scene generation.
+That's it. The skill handles context loading, continuity precheck, voice profiling, writing, validation, and presentation.
 
 ### Review and Iterate
 
-After Claude presents the scene, read through carefully. Request edits:
+After Claude presents the chapter (with validation results), read through carefully. Request edits:
 
 > Make the dialogue in paragraph 5 more clipped — she's angry but hiding it.
 
@@ -242,20 +242,12 @@ Iterate until you're satisfied.
 ### Approve and Update
 
 ```
-/project:post-scene
+/project:post-chapter
 ```
-
-### Assemble Chapters
-
-When post-scene reports all chapter scenes are complete:
-
-```
-/project:build-chapter 4
-```
-
-Review the assembled chapter. Approve to add it to the manuscript.
 
 ### Audit Periodically
+
+Every 2-3 chapters (or at act breaks):
 
 ```
 /project:continuity-audit
@@ -263,23 +255,21 @@ Review the assembled chapter. Approve to add it to the manuscript.
 
 ### End of Session
 
-- Session notes are created in `session-notes/`
-- Merge to your draft branch: `git checkout draft-v1 && git merge [branch]`
-- Push if configured
+```
+/project:end-session
+```
+
+Handles everything: creates session notes in `session-notes/`, merges to draft-v1, pushes if a remote is configured.
 
 ## File Structure
 
 ```
-CCWriting/
+CCWritingChapters/
 ├── manuscript/
-│   └── CURRENT_MANUSCRIPT.md        # The growing novel (assembled chapters)
+│   └── CURRENT_MANUSCRIPT.md        # The growing novel (all chapters)
 ├── chapters/
-│   ├── chapter_1.md                  # Assembled chapter files
+│   ├── chapter_1.md                  # Individual chapter files
 │   ├── chapter_2.md
-│   └── ...
-├── scenes/
-│   ├── scene_1_1.md                  # Individual scene archive
-│   ├── scene_1_2.md
 │   └── ...
 ├── continuity/
 │   ├── CONTINUITY_TRACKER.md         # Character states, objects, timeline
@@ -291,9 +281,8 @@ CCWriting/
 ├── WORLD_RULES.md                    # World mechanics
 ├── EXPANDED_OUTLINE.md               # Full outline
 ├── CHAPTER_OUTLINE.md                # Chapter breakdown with titles
-├── SCENE_PLAN.md                     # Scene checklist
 ├── SUPPLEMENTARY_MATERIALS.md        # (Optional) Additional lore and world-building
-├── SCENE_COMPLETION_STATUS.md        # Progress tracking
+├── CHAPTER_COMPLETION_STATUS.md      # Progress tracking
 ├── MISC_STORY_NOTES.md               # Craft notes and decisions
 ├── CLAUDE.md                         # Writing philosophy and protocols
 └── PROMPTS.md                        # Command reference and workflow guide
@@ -304,37 +293,31 @@ CCWriting/
 ```
 Planning files (read-only reference)
     ↓
-scenes/scene_X_Y.md          ← written one at a time
+chapters/chapter_X.md             ← written one at a time
     ↓
-chapters/chapter_X.md         ← assembled from scenes
-    ↓
-manuscript/CURRENT_MANUSCRIPT.md  ← built from chapters
+manuscript/CURRENT_MANUSCRIPT.md  ← chapters appended after approval
 ```
 
-Tracking files (`CONTINUITY_TRACKER.md`, `MISC_STORY_NOTES.md`, `MODIFICATION_LOG.md`, `SCENE_COMPLETION_STATUS.md`, `SCENE_PLAN.md`) are updated after every scene and serve as persistent memory across sessions.
+Tracking files (`CONTINUITY_TRACKER.md`, `MISC_STORY_NOTES.md`, `MODIFICATION_LOG.md`, `CHAPTER_COMPLETION_STATUS.md`) are updated after every chapter and serve as persistent memory across sessions.
 
 ## Manuscript Format
 
-Chapters are separated by `---`. Scenes within a chapter are separated by `* * *`.
+Chapters are separated by `---`. Use `* * *` within a chapter for natural breaks (time jumps, location changes).
 
 ```markdown
-# Chapter 1: The Arrival
+# Chapter 1: [Title]
 
-The truck rattled up the gravel drive...
+[Chapter prose...]
 
 * * *
 
-By evening, the boxes were stacked in the hallway...
+[After a natural break...]
 
 ---
 
-# Chapter 2: First Night
+# Chapter 2: [Title]
 
-She couldn't say what woke her...
-
-* * *
-
-The kitchen light was already on when she came downstairs...
+[Chapter prose...]
 ```
 
 ## Creating a Synopsis / Book Jacket Blurb
@@ -383,36 +366,28 @@ two-sentence version. Save to SYNOPSIS_PITCH.md.
 
 If you prefer not to use the slash commands, these prompts replicate the workflow:
 
-**Scene generation:**
+**Chapter generation:**
 ```
 Read CLAUDE.md, WRITING_RULES.md, STORY_RULES.md, WORLD_RULES.md, CHAPTER_OUTLINE.md,
-SCENE_PLAN.md, SUPPLEMENTARY_MATERIALS.md (if present), and continuity/CONTINUITY_TRACKER.md.
-Then read the previous 2-3 scenes from scenes/ for voice continuity. Write scene [X.Y]
-following all CLAUDE.md protocols. Create the file at scenes/scene_X_Y.md. Do not commit
+SUPPLEMENTARY_MATERIALS.md (if present), and continuity/CONTINUITY_TRACKER.md.
+Then read the previous 1-2 chapters from chapters/ for voice continuity. Write Chapter [X]
+following all CLAUDE.md protocols. Create the file at chapters/chapter_X.md. Do not commit
 until I approve.
 ```
 
-**Post-scene:**
+**Post-chapter:**
 ```
-Follow CLAUDE.md "After Each Scene" protocol exactly. Update all tracking files
-(continuity tracker, modification log, misc notes, scene plan, completion status).
-Do NOT append to manuscript — scenes are assembled into chapters first.
+Follow CLAUDE.md "After Each Chapter" protocol exactly. Update all tracking files
+(continuity tracker, modification log, misc notes, completion status).
+Append the chapter to manuscript/CURRENT_MANUSCRIPT.md.
 Then commit with a structured message. Do not push.
-```
-
-**Chapter assembly:**
-```
-All scenes for Chapter [X] are complete. Read all scene files for the chapter from scenes/,
-get the chapter title from CHAPTER_OUTLINE.md, and assemble them into chapters/chapter_X.md
-with "# Chapter X: [Title]" header and "* * *" scene breaks. Flag any transition issues.
-After I approve, append the chapter to manuscript/CURRENT_MANUSCRIPT.md and commit.
 ```
 
 ## Tips
 
 - **The tracker is everything.** `CONTINUITY_TRACKER.md` is the compressed memory of your novel. The more detailed it is, the better your continuity.
-- **Review the Scene Brief.** The write-scene skill shows you the Scene Brief before writing. If something critical is missing, mention it.
-- **Flag issues immediately.** Fixing a continuity error during review costs one edit. Fixing it later costs reading back through dozens of scenes.
-- **Don't skip post-scene.** Every skipped update is compounding debt. The tracking files keep future scenes accurate.
+- **Review the Chapter Brief.** The write-chapter skill shows you the Chapter Brief before writing. If something critical is missing, mention it.
+- **Flag issues immediately.** Fixing a continuity error during review costs one edit. Fixing it later costs reading back through many chapters.
+- **Don't skip post-chapter.** Every skipped update is compounding debt. The tracking files keep future chapters accurate.
 - **Run audits at story beats.** Act breaks, midpoints, and major revelations are natural checkpoints.
-- **Scene files are your archive.** They're never deleted. If you need to revisit what was originally written vs. what ended up in a chapter, the scene files are your source of truth.
+- **Chapter files are your archive.** Individual chapter files in `chapters/` are kept alongside the assembled manuscript. If you need to check a specific chapter, it's there.

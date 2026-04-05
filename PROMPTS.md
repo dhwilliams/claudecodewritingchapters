@@ -28,7 +28,7 @@ Your primary writing command. Replaces manual prompting.
 ```
 
 What happens:
-1. Spawns the **continuity-precheck** and **voice-profiler** agents in parallel — one produces a Chapter Brief, the other a Voice Profile for the POV character
+1. Spawns the **continuity-precheck** and **voice-profiler** agents in parallel — one produces a Chapter Brief (referencing relevant wiki pages), the other a Voice Profile for the POV character
 2. Loads CLAUDE.md, rules files, chapter outline, Chapter Brief, and Voice Profile
 3. Reads the previous 1-2 chapters for voice continuity
 4. Identifies the emotional architecture (entry state, turn, landing) and voice anchors
@@ -50,9 +50,10 @@ What happens:
 2. Updates `continuity/CONTINUITY_TRACKER.md` with every new detail
 3. Updates `MISC_STORY_NOTES.md` with craft analysis
 4. Documents deviations in `continuity/MODIFICATION_LOG.md` (if any)
-5. Updates `CHAPTER_COMPLETION_STATUS.md`
-6. Creates a structured git commit
-7. Reports progress and next chapter in the queue
+5. Updates relevant `wiki/` pages (characters, locations, plot threads, timeline)
+6. Updates `CHAPTER_COMPLETION_STATUS.md`
+7. Creates a structured git commit
+8. Reports progress and next chapter in the queue
 
 You can combine approval and post-chapter in one message:
 ```
@@ -98,10 +99,10 @@ These run in **separate context windows** so they can read the full manuscript w
 
 | Agent | Purpose | Model | Spawned By |
 |-------|---------|-------|------------|
-| `continuity-precheck` | Pre-chapter analysis → Chapter Brief | Opus | `write-chapter` skill |
+| `continuity-precheck` | Pre-chapter analysis → Chapter Brief (reads wiki pages) | Opus | `write-chapter` skill |
 | `voice-profiler` | POV character voice analysis → Voice Profile | Opus | `write-chapter` skill |
 | `chapter-validator` | Post-write continuity and rules check | Sonnet | `write-chapter` skill |
-| `file-updater` | Post-chapter mechanical file updates | Sonnet | `post-chapter` skill |
+| `file-updater` | Post-chapter mechanical file + wiki updates | Sonnet | `post-chapter` skill |
 | `manuscript-auditor` | Deep continuity, consistency, and outline drift audit | Opus | `continuity-audit` skill |
 | `session-closer` | End-of-session summary and notes | Sonnet | `end-session` skill |
 
@@ -204,7 +205,8 @@ The traditional approach — loading everything into one context and hoping Clau
 
 1. **Separation of concerns**: Reading and compression (agents) vs. creative writing (main session)
 2. **Persistent state**: Tracking files serve as external memory that survives across sessions
-3. **Structured updates**: Nothing gets forgotten because the post-chapter process is systematic
-4. **Automatic validation**: The chapter-validator catches continuity errors before you even review
-5. **Voice preservation**: The voice-profiler ensures each POV character sounds consistent across the entire novel
-6. **Periodic verification**: Audits (with outline drift analysis) catch what tracking files miss
+3. **Compiled knowledge**: The story wiki provides pre-organized, cross-referenced reference pages — Claude looks up specific character or plot details instead of re-scanning entire planning documents
+4. **Structured updates**: Nothing gets forgotten because the post-chapter process is systematic
+5. **Automatic validation**: The chapter-validator catches continuity errors before you even review
+6. **Voice preservation**: The voice-profiler ensures each POV character sounds consistent across the entire novel
+7. **Periodic verification**: Audits (with outline drift analysis) catch what tracking files miss

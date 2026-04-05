@@ -7,8 +7,10 @@ A structured workflow for writing a novel with Claude Code, designed to maintain
 You write one chapter at a time. Before each chapter, agents analyze the full manuscript for continuity and voice consistency. After writing, a validator catches errors before you review. Once approved, tracking files are updated automatically and the chapter is appended to the manuscript. Specialized agents run in separate context windows — keeping the main writing session focused on craft.
 
 ```
-write chapter → validate → approve → update tracking → append to manuscript → (repeat)
+write chapter → validate → approve → update tracking + wiki → append to manuscript → (repeat)
 ```
+
+A **story wiki** — a set of compiled, cross-referenced knowledge pages — sits alongside the tracking files and serves as persistent memory for characters, locations, plot threads, world mechanics, and timeline. It's built once from your planning files and kept current automatically after each chapter.
 
 ## Getting Your Planning Files from [BookWeaverAI](https://bookweaver.ai)
 
@@ -58,7 +60,7 @@ If your story involves deep world-building — magic systems, future technology,
 The fastest way to get started is to clone the template repository. This gives you the full project structure, CLAUDE.md, agent configurations, and all slash commands — ready to go.
 
 ```bash
-git clone https://github.com/dhwilliams/claudecodewriting.git YourNovelTitle
+git clone https://github.com/dhwilliams/claudecodewritingchapters.git YourNovelTitle
 cd YourNovelTitle
 ```
 
@@ -94,7 +96,7 @@ This extracts all 8 planning files (5 steps + 3 rules files) into the directory.
 
 ```bash
 # Create directories
-mkdir -p {manuscript,chapters,session-notes,continuity}
+mkdir -p {manuscript,chapters,session-notes,continuity,wiki/{characters,locations,plot-threads,world}}
 
 # Create tracking files
 touch manuscript/CURRENT_MANUSCRIPT.md
@@ -109,7 +111,9 @@ git add .
 git commit -m "Writing project initialized"
 ```
 
-You will also need to copy the `CLAUDE.md`, `.claude/` directory, and any skill/agent configurations from the [template repository](https://github.com/dhwilliams/claudecodewriting.git) for the slash commands and agents to work.
+3. **Build the story wiki** (see [Story Wiki](#story-wiki) section below)
+
+You will also need to copy the `CLAUDE.md`, `.claude/` directory, and any skill/agent configurations from the [template repository](https://github.com/dhwilliams/claudecodewritingchapters.git) for the slash commands and agents to work.
 
 ### Required Planning Files
 
@@ -157,14 +161,15 @@ Run after you approve a chapter. Handles all mechanical file updates.
 ```
 
 What happens:
-1. Spawns the **file-updater** agent to update all tracking files
+1. Spawns the **file-updater** agent to update all tracking files and wiki pages
 2. Appends the chapter to `manuscript/CURRENT_MANUSCRIPT.md`
 3. Updates `continuity/CONTINUITY_TRACKER.md` with every new detail
 4. Updates `MISC_STORY_NOTES.md` with craft analysis
 5. Documents any deviations in `continuity/MODIFICATION_LOG.md`
-6. Updates `CHAPTER_COMPLETION_STATUS.md`
-7. Git commits all changes
-8. Reports progress and next chapter in the queue
+6. Updates relevant `wiki/` pages (characters, locations, plot threads, timeline)
+7. Updates `CHAPTER_COMPLETION_STATUS.md`
+8. Git commits all changes
+9. Reports progress and next chapter in the queue
 
 You can combine approval and post-chapter in one message:
 ```
@@ -214,10 +219,10 @@ These run in **separate context windows** so they can load the full manuscript w
 
 | Agent | Model | Purpose | Spawned By |
 |-------|-------|---------|------------|
-| `continuity-precheck` | Opus | Reads full manuscript, produces compressed Chapter Brief | `write-chapter` |
+| `continuity-precheck` | Opus | Reads full manuscript + wiki pages, produces compressed Chapter Brief | `write-chapter` |
 | `voice-profiler` | Opus | Analyzes POV character's voice across all their chapters, produces Voice Profile | `write-chapter` |
 | `chapter-validator` | Sonnet | Checks written chapter for continuity errors and rule violations. Auto-fixes minor, flags major | `write-chapter` |
-| `file-updater` | Sonnet | Updates all tracking files after chapter approval | `post-chapter` |
+| `file-updater` | Sonnet | Updates all tracking files and wiki pages after chapter approval | `post-chapter` |
 | `manuscript-auditor` | Opus | Deep continuity, consistency, and outline drift audit | `continuity-audit` |
 | `session-closer` | Sonnet | Produces session summary and creates session notes file | `end-session` |
 
@@ -271,6 +276,13 @@ CCWritingChapters/
 │   ├── chapter_1.md                  # Individual chapter files
 │   ├── chapter_2.md
 │   └── ...
+├── wiki/                             # Compiled story knowledge base
+│   ├── characters/                   # One page per major character
+│   ├── locations/                    # One page per significant location
+│   ├── plot-threads/                 # One page per major plot thread
+│   ├── world/                        # World mechanics (magic, politics, tech, etc.)
+│   ├── themes.md                     # Core themes and manifestations
+│   └── timeline.md                   # Chronological event sequence
 ├── continuity/
 │   ├── CONTINUITY_TRACKER.md         # Character states, objects, timeline
 │   └── MODIFICATION_LOG.md           # Deviations from plan
@@ -298,7 +310,7 @@ chapters/chapter_X.md             ← written one at a time
 manuscript/CURRENT_MANUSCRIPT.md  ← chapters appended after approval
 ```
 
-Tracking files (`CONTINUITY_TRACKER.md`, `MISC_STORY_NOTES.md`, `MODIFICATION_LOG.md`, `CHAPTER_COMPLETION_STATUS.md`) are updated after every chapter and serve as persistent memory across sessions.
+Tracking files (`CONTINUITY_TRACKER.md`, `MISC_STORY_NOTES.md`, `MODIFICATION_LOG.md`, `CHAPTER_COMPLETION_STATUS.md`) and `wiki/` pages are updated after every chapter and serve as persistent memory across sessions.
 
 ## Manuscript Format
 
@@ -391,3 +403,55 @@ Then commit with a structured message. Do not push.
 - **Don't skip post-chapter.** Every skipped update is compounding debt. The tracking files keep future chapters accurate.
 - **Run audits at story beats.** Act breaks, midpoints, and major revelations are natural checkpoints.
 - **Chapter files are your archive.** Individual chapter files in `chapters/` are kept alongside the assembled manuscript. If you need to check a specific chapter, it's there.
+- **The wiki compounds.** Each chapter makes the wiki richer. By chapter 10, character pages have detailed relationship histories, plot thread pages track every escalation, and the timeline is comprehensive — all without you maintaining it manually.
+
+## Story Wiki
+
+The story wiki is a set of compiled, cross-referenced markdown pages in `wiki/` that break your monolithic planning files into focused, lookupable knowledge. Think of it as a fan wiki for your novel — but maintained by Claude as you write.
+
+### What's In It
+
+| Directory | Content | Example Pages |
+|-----------|---------|---------------|
+| `wiki/characters/` | One page per major character | `elena-vasquez.md`, `marcus-chen.md` |
+| `wiki/locations/` | One page per significant location | `the-observatory.md`, `district-7.md` |
+| `wiki/plot-threads/` | One page per major thread | `missing-artifact.md`, `elena-marcus-rivalry.md` |
+| `wiki/world/` | World mechanics by type | `magic-system.md`, `political-factions.md` |
+| `wiki/themes.md` | Core themes and how they manifest | — |
+| `wiki/timeline.md` | Chronological event sequence | — |
+
+### How It's Built
+
+After setup, before your first writing session, ask Claude to build the wiki from your planning files:
+
+```
+Read all planning files and build the story wiki in wiki/ following the structure
+and formats described in CLAUDE.md. Cross-reference between pages.
+```
+
+Claude reads your BookWeaverAI exports and creates 10-30+ pages depending on your story's complexity.
+
+### How It Stays Current
+
+After every chapter, the `post-chapter` workflow updates any wiki pages affected by what happened. Character relationships shifted? Character page updated. New location details established? Location page updated. Plot thread advanced? Thread page updated. Timeline event occurred? Timeline updated.
+
+You don't maintain the wiki manually — it grows with your manuscript.
+
+### How It Helps Writing
+
+The `continuity-precheck` agent reads relevant wiki pages when building the Chapter Brief. Instead of scanning 60K+ tokens of raw planning output to find a character detail, it reads the 500-word character page directly. This means:
+
+- **Faster, more accurate prechecks** — the agent finds what it needs without scanning everything
+- **Better continuity** — compiled knowledge doesn't get lost in long documents
+- **Smaller writing context** — more room for the actual chapter in the context window
+
+### Wiki vs. Continuity Tracker
+
+These serve different purposes and both are needed:
+
+| | Continuity Tracker | Story Wiki |
+|---|---|---|
+| **Tracks** | Current state (where is everyone now?) | Permanent knowledge (who is everyone?) |
+| **Changes** | Overwrites with latest state | Accumulates history |
+| **Scope** | Characters, objects, timeline at this moment | Full reference: arcs, relationships, world systems, themes |
+| **Used for** | "Where did we leave Character A?" | "What are Character A's speech patterns?" |

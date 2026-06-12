@@ -32,7 +32,8 @@ Read `manuscript/CURRENT_MANUSCRIPT.md` — these are completed, reviewed chapte
 6. `STORY_RULES.md` — Narrative constraints (for rule-sensitive elements)
 7. `WORLD_RULES.md` — World mechanics (for world-sensitive elements)
 8. `SUPPLEMENTARY_MATERIALS.md` *(if present)* — Additional lore, magic systems, technology, or world-building details
-9. The most recent 2-3 chapters from `chapters/` directory
+9. `wiki/` — read the wiki pages for the POV character, every other character in the chapter, the chapter's location(s), and any active plot threads (from `wiki/characters/`, `wiki/locations/`, `wiki/plot-threads/`, `wiki/world/`). These compiled pages are the PREFERRED source for character/location/thread reference details — use them instead of scanning the full planning files.
+10. The most recent 2-3 chapters from `chapters/` directory
 
 ### Large Manuscript Protocol
 
@@ -41,6 +42,7 @@ When the manuscript exceeds approximately 50,000 words:
 - **Summary reading**: For older chapters, rely primarily on `CONTINUITY_TRACKER.md` and `MISC_STORY_NOTES.md` for established details
 - **Targeted reading**: If CONTINUITY_TRACKER.md references specific older chapters for planted elements or unresolved threads, read those specific chapters in full
 - Always read ALL tracking files in full regardless of manuscript size
+- **Wiki-first lookups**: for character identity/voice, location detail, and plot-thread state, read the focused wiki pages rather than re-scanning STARTER_TEMPLATE.md or EXPANDED_OUTLINE.md.
 
 ## Output: Chapter Brief
 

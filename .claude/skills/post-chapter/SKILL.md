@@ -21,6 +21,7 @@ The agent handles all mechanical updates in its own context:
 - Updating continuity tracker
 - Updating story notes
 - Updating modification log (if deviations exist)
+- Updating affected wiki pages (characters, locations, plot threads, world, timeline)
 - Updating chapter completion status
 - Git commit
 
@@ -32,6 +33,7 @@ After the agent finishes, do a quick verification:
 - Confirm `manuscript/CURRENT_MANUSCRIPT.md` contains the new chapter
 - Confirm `continuity/CONTINUITY_TRACKER.md` was updated with new details
 - Confirm `CHAPTER_COMPLETION_STATUS.md` was updated
+- Spot-check that wiki pages affected by the chapter were updated (at minimum, the POV character's page if anything about them changed)
 
 If anything was missed, fix it directly.
 

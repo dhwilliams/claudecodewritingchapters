@@ -105,7 +105,22 @@ Read `CHAPTER_OUTLINE.md` to check whether the written chapter deviated from the
 
 If the chapter matched the plan, skip this step.
 
-### 6. Update Chapter Completion Status
+### 6. Update Wiki Pages
+
+Read the relevant pages in `wiki/` and update every page this chapter affects:
+
+- `wiki/characters/` — for each character who appeared or was referenced: new permanent details, relationship shifts (update BOTH characters' pages), arc milestones reached, secrets revealed
+- `wiki/locations/` — new physical or atmospheric details for any location in the chapter; add this chapter to the page's "Appears In" list; create a page for a significant new location
+- `wiki/plot-threads/` — record advancement, escalation, or resolution with this chapter's reference; create a page for a newly introduced thread; mark resolved threads as resolved
+- `wiki/world/` — new mechanics revealed, used, or clarified
+- `wiki/timeline.md` — append significant events with the chapter reference
+- `wiki/index.md` (if present) — add one-line entries for any pages you created
+
+Preserve and extend `[[slug]]` cross-links — links use the target page's kebab-case filename without the extension (e.g. `[[elena-vasquez]]` points to `wiki/characters/elena-vasquez.md`). When you record a relationship or connection, link the other page.
+
+If `wiki/` is empty (the wiki hasn't been built yet), skip this step and note it in your report.
+
+### 7. Update Chapter Completion Status
 
 Add to `CHAPTER_COMPLETION_STATUS.md`:
 
@@ -115,12 +130,12 @@ Add to `CHAPTER_COMPLETION_STATUS.md`:
 
 Count the words in the chapter file for the word count.
 
-### 7. Git Commit
+### 8. Git Commit
 
 Stage the chapter file and all modified tracking files:
 
 ```
-git add chapters/chapter_[X].md manuscript/CURRENT_MANUSCRIPT.md continuity/CONTINUITY_TRACKER.md MISC_STORY_NOTES.md CHAPTER_COMPLETION_STATUS.md
+git add chapters/chapter_[X].md manuscript/CURRENT_MANUSCRIPT.md continuity/CONTINUITY_TRACKER.md MISC_STORY_NOTES.md CHAPTER_COMPLETION_STATUS.md wiki/
 ```
 
 If the modification log was updated, add that too:
@@ -140,10 +155,11 @@ Completed Chapter [X]: [Chapter Title]
 
 Do NOT push to remote.
 
-### 8. Report
+### 9. Report
 
 Return a summary of:
 - All files updated
+- Wiki pages updated or created (list them)
 - Word count of the chapter
 - Current progress (chapters completed / total)
 - Total manuscript word count

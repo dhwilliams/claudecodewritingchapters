@@ -51,6 +51,8 @@ The ZIP includes the 5 step files, the 3 rules files, `START_HERE.md`, `WIKI_REB
 
 If your story involves deep world-building — magic systems, future technology, alien species, detailed histories, constructed languages, or other lore — create a `SUPPLEMENTARY_MATERIALS.md` file and place it in the project root alongside your other planning files. This is a free-form reference document that Claude reads during every writing session, just like the rules files. It's especially useful for sci-fi, fantasy, and other genres where the world has mechanics or details that go beyond what fits in `WORLD_RULES.md`.
 
+This template ships with an **example** `SUPPLEMENTARY_MATERIALS.md` (a fictional series bible) showing the kind of content that belongs here — replace it with your own materials, or delete it if you don't need one.
+
 ## Setup
 
 ### Prerequisites
